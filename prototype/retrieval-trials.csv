@@ -1,0 +1,1 @@
+trial_id,utc,firmware,hardware,simulated_or_measured,trigger,study_day,usable_mah,protected_mah,gps_starts_after_stop,sensor_polls_after_stop,reset_persistent,beacon_interval_s,listen_ms,distance_m,discovery_s,wake_acked,transfer_s,resumes,session_mah,missing_records,verified_copy,pass,notes

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turtle GPS logger · 120-day battery estimate</title>
+  <style>
+    :root {
+      --foreground: #172d2b;
+      --muted: #e6ecea;
+      --viz-series-1: #067967;
+      --viz-series-2: #3b67aa;
+      --viz-series-3: #a8590b;
+      --viz-series-4: #805097;
+    }
+    body {max-width: 48rem; margin: 4vh auto; padding: 0 1.5rem; font: 1rem/1.6 system-ui,sans-serif; color: var(--foreground); font-variant-numeric: tabular-nums}
+    h1 {font-size: 1.55rem}
+    .viz-row {display: flex; gap: .3rem 1rem; flex-wrap: wrap}
+    .text-small {font-size: .88rem}
+    .text-muted {color: #46605e}
+    .text-destructive {color: #ac2718}
+    hr {border: none; border-bottom: 1px solid #dae5e1; margin: 1.5rem 0}
+    .viz-controls {display: grid; grid-template-columns: repeat(auto-fit,minmax(min(18rem,100%),1fr)); gap: 1rem 2rem}
+    input,select {display: block; width: 100%; margin: .35rem 0 1rem; accent-color: #067967; font: inherit}
+    select {padding: .35rem; color: inherit}
+    #turtle-season .meter {display:flex;height:24px;background:var(--muted);border-radius:5px;overflow:hidden}
+    #turtle-season .meter-zone {position:relative;margin-block:12px}
+    #turtle-season .ceiling {position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--foreground);transform:translateX(-2px)}
+    #turtle-season .key {display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+    #turtle-season .sleep {background:var(--viz-series-3)}
+    #turtle-season .gps {background:var(--viz-series-1)}
+    #turtle-season .radio {background:var(--viz-series-2)}
+    #turtle-season .visits {background:var(--viz-series-4)}
+    #turtle-season .results {display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;margin-top:10px}
+    #turtle-season .consumed {font-size:1.3em;font-weight:500}
+    #turtle-season .choices {display:flex;flex-direction:column;gap:10px}
+    #turtle-season .reading {display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+    #turtle-season .foot {margin-top:10px}
+  </style>
+</head>
+<body>
+<main id="turtle-season">
+  <h1>120-day battery estimate</h1>
+  <p>This early model covers the study only. For the six-week GPS plan with wake checks and another 90 days of recovery, run <code>python3 budget.py --field</code> in the project folder.</p>
+  <div class="results" aria-live="polite">
+    <span class="consumed" id="ts-charge"></span>
+    <span id="ts-margin"></span>
+  </div>
+  <div class="meter-zone">
+    <div class="meter" aria-hidden="true">
+      <span class="gps"></span><span class="radio"></span><span class="sleep"></span><span class="visits"></span>
+    </div>
+    <div class="ceiling" aria-hidden="true"></div>
+  </div>
+  <div class="viz-row text-small">
+    <span><i class="key gps"></i>GPS <span id="ts-gps"></span></span>
+    <span><i class="key radio"></i>Beacons + listening <span id="ts-radio"></span></span>
+    <span><i class="key sleep"></i>Background 23.0</span>
+    <span><i class="key visits"></i>Visits 6.0</span>
+    <span>│ Usable limit (80%)</span>
+  </div>
+  <hr>
+  <div class="choices">
+    <div class="viz-controls">
+      <label class="form-label">Battery
+        <select class="form-select" name="cell">
+          <option value="150">150 mAh · 3.77 g</option>
+          <option value="200" selected>200 mAh · ~4 g</option>
+          <option value="290">290 mAh · 5.3 g</option>
+        </select>
+      </label>
+      <label class="form-label">Beacon interval
+        <select class="form-select" name="fastHours">
+          <option value="0">5 min all day</option>
+          <option value="2" selected>30 s for 2 h, 5 min otherwise</option>
+          <option value="24">30 s all day</option>
+        </select>
+      </label>
+    </div>
+    <div class="viz-controls">
+      <label class="form-label"><span class="reading">GPS start delay <span id="ts-delay"></span></span>
+        <input type="range" class="form-range" name="delay" min="0" max="120" step="5" value="60">
+      </label>
+      <label class="form-label"><span class="reading">Daily GPS slots <span id="ts-slots"></span></span>
+        <input type="range" class="form-range" name="slots" min="1" max="8" value="4">
+      </label>
+    </div>
+    <div class="viz-controls">
+      <label class="form-label"><span class="reading">Mean time per attempt <span id="ts-seconds"></span></span>
+        <input type="range" class="form-range" name="seconds" min="10" max="120" step="5" value="45">
+      </label>
+      <label class="form-label"><span class="reading">Slots skipped while wet <span id="ts-skip"></span></span>
+        <input type="range" class="form-range" name="skip" min="0" max="100" step="5" value="0">
+      </label>
+    </div>
+  </div>
+  <div class="foot viz-row text-small" aria-live="polite">
+    <span id="ts-starts"></span>
+    <span id="ts-limit"></span>
+    <span id="ts-weight"></span>
+  </div>
+  <div class="foot text-small text-muted">18 mA GPS · 8 µA background · 6 field visits · 11 g total target</div>
+</main>
+<script>
+(() => {
+  const root = document.getElementById("turtle-season");
+  const fields = [...root.querySelectorAll("input,select")];
+  const get = selector => root.querySelector(selector);
+  const show = (id, value) => { get("#ts-" + id).textContent = value };
+  const read = () => Object.fromEntries(fields.map(field => [field.name, Number(field.value)]));
+  const round = x => x.toFixed(1);
+  function draw() {
+    const {cell, fastHours, delay, slots, seconds, skip} = read();
+    const budget = cell * 0.8;
+    const starts = (120 - delay) * slots * (100 - skip) / 100;
+    const gps = starts * 18 * seconds / 3600;
+    const events = 120 * 3600 * (fastHours / 30 + (24 - fastHours) / 300);
+    const radio = events * (40 * 30 + 8 * 60) / 3600000;
+    const sleep = 120 * 24 * 8 / 1000;
+    const visits = 6;
+    const total = gps + radio + sleep + visits;
+    const scale = Math.max(total, budget);
+    const available = budget - radio - sleep - visits;
+    for (const [key, amount] of Object.entries({gps, radio, sleep, visits})) {
+      get(".meter ." + key).style.width = (amount * 100 / scale) + "%";
+    }
+    get(".ceiling").style.left = (budget * 100 / scale) + "%";
+    show("charge", round(total) + " / " + Math.round(budget) + " mAh");
+    show("margin", round(Math.abs(budget - total)) + (total > budget ? " mAh over budget" : " mAh remaining"));
+    get("#ts-margin").classList.toggle("text-destructive", total > budget);
+    show("gps", round(gps));
+    show("radio", round(radio));
+    show("delay", delay + " days");
+    show("slots", slots);
+    show("seconds", seconds + " s");
+    show("skip", skip + "%");
+    show("starts", "Expected GPS starts · " + Number(round(starts)));
+    show("limit", available < 0 ? "Over budget with GPS off" :
+      starts ? "Break-even mean · " + round(available * 3600 / (18 * starts)) + " s" : "GPS off");
+    const mass = {150:3.77, 200:4, 290:5.3}[cell];
+    show("weight", "Left for tag and mount · " + Number((11 - mass).toFixed(2)) + " g");
+  }
+  fields.forEach(field => field.addEventListener("input", draw));
+  draw();
+})();
+</script>
+</body>
+</html>

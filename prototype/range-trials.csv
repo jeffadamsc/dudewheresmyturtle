@@ -1,0 +1,1 @@
+trial_id,utc,firmware_version,habitat,distance_m,tag_height_cm,reader_height_cm,tag_orientation_deg,antenna_pair,tx_power_dbm,beacon_profile,transfer_profile,beacon_period_s,seconds_to_beacon,rssi_dbm,snr_db,wake_acked,seconds_from_beacon_to_verified_file,bytes_received,retries,resumed,byte_match,pass,notes
