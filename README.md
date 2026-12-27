@@ -2,6 +2,8 @@
 
 A low-cost design for storing GPS observations on a waterproof tag and recovering them by radio from shore. One handheld would locate tags and retrieve their logs without a base station or cellular service.
 
+For questions or collaboration, email Jeff Adams at [jeff.adams.c@gmail.com](mailto:jeff.adams.c@gmail.com).
+
 **Project status** · Feasibility study and prototype plan · US field use assumed · December 2026
 
 The battery calculator and tests run with Python 3.10 or later and the standard library. Firmware, custom electronics and a waterproof housing are still in the design phase.
