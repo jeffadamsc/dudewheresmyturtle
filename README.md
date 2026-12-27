@@ -6,26 +6,30 @@ For questions or collaboration, email Jeff Adams at [jeff.adams.c@gmail.com](mai
 
 **Project status** · Feasibility study and prototype plan · US field use assumed · December 2026
 
-The battery calculator and tests run with Python 3.10 or later and the standard library. Firmware, custom electronics and a waterproof housing are still in the design phase.
+## Start with the off-the-shelf Bluetooth trial
+
+**Waiting for parts.** The [DigiKey parts list](prototype/off-the-shelf.md) pairs a Seeed XIAO nRF52840 tag with a XIAO ESP32-S3 + Wio-SX1262 reader. The [two-board order CSV](prototype/digikey-radio-trial.csv) totals **$21.28** before shipping, tax and tariffs at the listed prices. Reuse USB-C cables and a power bank. Hold off on GPS and housing purchases until the radio test passes. Firmware and hardware tests are still pending.
+
+1. Weigh the bare tag board without headers. The provisional allowance is 1.9 g within an **11 g** tag including GPS, antennas, battery, waterproof case and mount.
+2. Use the reader's 2.4 GHz antenna. Enable Bluetooth LE Coded PHY for discovery and transfer. The tag would advertise about every ten seconds, even after GPS shuts down. The handheld can beep on the first fresh packet. Once connected, start downloading and request three-second homing updates. Open the [search timing demo](output/ble-search.html) locally to compare missed pings, one-way reception and a working connection.
+3. Follow the [wooded wetland test plan and research](prototype/ble-in-wetlands.md). Start disconnected, with a mock tag at shell height. Record first beep, two-way contact and a verified copy of the [synthetic log](prototype/season-test.bin) separately. The target at **100 m** is 19 successful runs out of 20 per habitat, with wake within a minute and a verified copy within two minutes of first reception.
+
+**Recovery comes first.** Schedule GPS for six weeks. Stop it at the configured end time or the battery reserve threshold, whichever comes first. Keep the log available for unscheduled visits throughout 120 field days plus 90 more days for recovery. Save verified blocks on each contact so a later visit can fill gaps even if nobody ever recovers the tag.
+
+**Power target.** With the [current assumptions](prototype/off-the-shelf.md#before-buying-gps), the whole tag must average below 19 µA in standby including Bluetooth discovery. Measure this at the battery. Range, endurance and sealed mass remain unverified.
+
+**Protect wildlife locations.** Keep the published CSV files as blank templates. Put working copies and downloads in the ignored `field-data/` directory. Keep real locations, deployment identifiers, keys and private correspondence out of commits and issues.
+
+## Earlier LoRa design and battery estimates
+
+If Bluetooth falls short, the [915 MHz prototype](prototype/README.md#earlier-915-mhz-lora-trial) reuses the reader with a LoRa-capable tag. Its [wake calls](prototype/finding-turtles.md) and [retrieval budget](prototype/retrieval.md) use different radio timings. The Python field preset models those timings for six weeks of GPS and 90 extra recovery days. It requires Python 3.10 or later and the standard library.
 
 ~~~sh
 python3 budget.py --field --compare
 python3 -m unittest -v test_budget
 ~~~
 
-The [interactive 120-day calculator](output/turtle-season.html) opens locally in a browser. It covers the original study period only. Use the Python field preset for the six-week GPS window, wake checks and 90 days of additional retrieval.
-
-**Protect wildlife locations.** Keep the published CSV files as blank templates. Put working copies and downloads in the ignored `field-data/` directory. Keep real locations, deployment identifiers, keys and private correspondence out of commits and issues.
-
-**Start here for the first build.** The [prototype plan](prototype/README.md) uses two USB-powered kits from DigiKey for $39.80 before shipping. The [order CSV](prototype/digikey-order.csv) contains only those two kits. The parts and costs below describe a future custom tag and field reader.
-
-**Current field plan.** Capture GPS for six weeks. [Find and download on any visit](prototype/finding-turtles.md), including after GPS turns off. Try a brief check for handheld calls every 15 seconds, three-second homing pings on request and an independent beacon every five minutes. No visit dates are required. The [updated charge budget](prototype/retrieval.md) allows six study sessions and ten later sessions with a projected 14 mAh margin on a 200 mAh cell.
-
-**Design for wireless retrieval even if the tag is lost.** See the [GPS cutoff and retrieval plan](prototype/retrieval.md). The proposed target is 120 study days plus 90 days for finding tags and downloading records. Collect and verify new data at every contact. Physical recovery cannot be assumed.
-
-Build one bench pair and a sealed, weighted mock-up first. The strongest candidate is a small tag with a switched GPS receiver and a 915 MHz radio that also runs the tag firmware. The researcher carries one ESP32 handheld with a directional antenna. It can find a tag, change its schedule and collect its log without a cell signal, subscription or fixed station.
-
-**The deciding tests are a complete 11 g waterproof package, a reliable 100 m download at shell height in wet vegetation and a successful download on the last retrieval day.** These remain unproven. All estimates below are design targets or calculations unless attributed to a manufacturer or study.
+The [interactive 120-day calculator](output/turtle-season.html) opens locally in a browser. It covers the original study period only. The remaining sections document the original engineering estimates, study requirements and options for a custom 915 MHz tag.
 
 ## Which schedule fits?
 
@@ -65,7 +69,7 @@ Keep **11 g including the case and mount** as the engineering target until the f
 
 A cellular tracker can report without a researcher in radio range if it has network coverage. With a local reader the team needs to visit the habitat, but can retrieve data offline.
 
-## Electronics to prototype
+## Electronics for the 915 MHz alternative
 
 | Part | Why it earns space | Price basis, USD |
 |---|---|---:|
@@ -104,6 +108,8 @@ The [ESP32-C3](https://documentation.espressif.com/ESP32-C3_Datasheet_en.pdf) ca
 **A brief GPS failure is a poor water sensor.** The [MAX-M10S data sheet, tables 2, 15 and 17](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) gives 27 seconds typical cold start for the default constellations under test conditions. A five-second timeout would discard many perfectly dry starts. Several hours between attempts also makes a one-second hot start a poor planning assumption. Continuous hardware backup at the specified 28 µA at 3.3 V would by itself draw 80.6 mAh over 120 days through a linear supply. Test full power-off first.
 
 ## Find, wake and download with one reader
+
+For the Bluetooth trial, see [how the radio would work](prototype/ble-in-wetlands.md#how-the-radio-would-work). The details here cover the LoRa alternative.
 
 The radio exchanges are local, point-to-point LoRa. No gateway or internet is required. A receiver needs power to hear an unsolicited command. At the RAK data sheet's 5.22 mA receive current a 200 mAh cell would last **about 38 hours** of listening before allowing for anything else.
 
@@ -188,9 +194,9 @@ The displayed mAh values are rounded. Total charge equals the background current
 * **One visit** could include 200 rapid beacons over ten minutes (0.093 mAh) and two minutes at 20 mA average for transfer (0.67 mAh), leaving about 0.24 mAh for other overhead. Bound retries and end sessions automatically.
 * **Stress test** the full-season 290 mAh case with 60-second attempts, 15 µA background and 87 mA transmit. The model rises from 201.3 to 245.1 mAh and exceeds the 232 mAh target. Measure leakage and packet energy before accepting any lifetime claim.
 
-## First experiments, in order
+## Experiments for the 915 MHz alternative
 
-1. **Bench pair.** Start with the [two-kit DigiKey plan](prototype/README.md). If it passes, a [RAK3272S breakout](https://store.rakwireless.com/products/wisduo-breakout-board-rak3272s) and a [SparkFun MAX-M10S breakout](https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html) are options to evaluate the target chips. Reuse the ESP32 reader. Measure production current on the intended circuit with any GNSS backup source physically isolated.
+1. **Bench pair.** Start with the [two-kit LoRa plan](prototype/README.md#earlier-915-mhz-lora-trial). If it passes, a [RAK3272S breakout](https://store.rakwireless.com/products/wisduo-breakout-board-rak3272s) and a [SparkFun MAX-M10S breakout](https://www.sparkfun.com/sparkfun-gnss-receiver-breakout-max-m10s-qwiic.html) are options to evaluate the target chips. Reuse the ESP32 reader. Measure production current on the intended circuit with any GNSS backup source physically isolated.
 2. **Housing and fit.** Weigh real parts, dummy PCB, antennas, case, seal and adhesive together. Before electronics go in, test multiple inert units at the team’s maximum depth with agreed margin, temperature cycling, impact and abrasion. Inspect a moisture indicator and dry-surface mass before and after. Repeat after aging and run a full-season soak in parallel to check for slow leaks.
 3. **GPS and water sensor.** At known points and shell height, collect at least 30 independent cold starts per condition in open sky, grass, under cover and after emerging. Record time to first usable position, 50/90th percentile error, timeout fraction and actual charge. Compare fixed and event-driven modes against observed wet/dry transitions. Confirm acceptable accuracy and missed-trip rate with the field team.
 4. **RF acceptance.** Put the sealed mock-up on a water-filled surrogate at actual shell height. Try open ground, wet vegetation and shoreline in several orientations at 25, 50, 100, 150 and 200 m. Measure time to first beacon, successful wake commands, complete verified downloads, resume after a broken link and time per session. A suggested first threshold is at least 19 of 20 complete sessions per representative 100 m condition within two minutes of first contact. Report discovery beyond 100 m separately. Repeat with multiple simulated tags.

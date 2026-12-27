@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turtle tracker · Bluetooth search timing</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --foreground: CanvasText;
+      --muted-foreground: color-mix(in srgb, CanvasText 72%, Canvas);
+      --border: color-mix(in srgb, CanvasText 30%, Canvas);
+      --viz-series-1: light-dark(#067967, #59dfb3);
+      --viz-series-2: light-dark(#3b67aa, #93bfff);
+    }
+    body {max-width:48rem;margin:4vh auto;padding:0 1rem;font:1rem/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    h1 {font-size:1.55rem;margin:0}
+    p {margin:0}
+    .text-small {font-size:.88rem}
+    .text-muted {color:var(--muted-foreground)}
+    select {display:block;max-width:100%;margin-top:.25rem;padding:.45rem;font:inherit}
+    @media (max-width:26rem) {
+      #wetland-ble-search .ping-time {font-size:.85rem}
+    }
+    #wetland-ble-search {display:grid;gap:1em;color:var(--foreground)}
+    #wetland-ble-search .ping-time {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:.55em 1.1em;padding-right:1.15em}
+    #wetland-ble-search .ping-line {height:1.8em;position:relative}
+    #wetland-ble-search .ping-line::before {content:"";position:absolute;top:50%;width:100%;height:1px;background:var(--border)}
+    #wetland-ble-search .ping-line span {position:absolute;top:50%;transform:translate(-50%,-50%)}
+    #wetland-ble-search .transmit span {background:var(--viz-series-1);width:.65em;height:.65em;border-radius:50%}
+    #wetland-ble-search .heard span {background:var(--viz-series-2);width:.4em;height:1.15em;border-radius:.15em}
+    #wetland-ble-search .heard span.lost {background:transparent;width:auto;height:auto;color:var(--muted-foreground);font-size:1.15em}
+    #wetland-ble-search .ping-axis {display:flex;justify-content:space-between;line-height:1.2}
+    #wetland-ble-search .ping-axis span {width:0;display:flex;justify-content:center;white-space:nowrap}
+  </style>
+</head>
+<body>
+<main id="wetland-ble-search">
+  <div>
+    <h1>First 30 seconds of a search</h1>
+    <div class="text-small text-muted">Example timing · Discovery and homing pings</div>
+  </div>
+  <p>The tag advertises about every ten seconds. In this example the reader tries to connect on the next advertisement after the first beep. With two-way contact, the reader starts the download and asks for a ping every three seconds.</p>
+  <div class="viz-controls">
+    <label class="form-label">Radio conditions
+      <select class="form-select" id="wetland-link">
+        <option value="clear">Two-way contact</option>
+        <option value="missed">First ping missed</option>
+        <option value="oneway">Only the reader hears</option>
+        <option value="blocked">Signal blocked</option>
+      </select>
+    </label>
+  </div>
+  <div class="ping-time tabular-nums" aria-hidden="true">
+    <span>Tag pings</span><div class="ping-line transmit"></div>
+    <span>Reader beeps</span><div class="ping-line heard"></div>
+    <span></span><div class="ping-axis text-small text-muted"><span>0 s</span><span>10 s</span><span>20 s</span><span>30 s</span></div>
+  </div>
+  <div class="tabular-nums" aria-live="polite" id="wetland-result"></div>
+</main>
+<script>
+(() => {
+  const root = document.getElementById("wetland-ble-search");
+  const choice = root.querySelector("#wetland-link");
+  const transmit = root.querySelector(".transmit");
+  const heard = root.querySelector(".heard");
+  const status = root.querySelector("#wetland-result");
+  const modes = ["clear","missed","oneway","blocked"];
+  function mark(row, second, lost) {
+    const el = document.createElement("span");
+    el.style.left = (100 * second / 30) + "%";
+    if (lost) {
+      el.className = "lost";
+      el.textContent = "×";
+    }
+    row.append(el);
+  }
+  function show(mode) {
+    choice.value = modes.includes(mode) ? mode : "clear";
+    const first = choice.value === "blocked" ? Infinity : choice.value === "missed" ? 14 : 4;
+    const linked = choice.value === "oneway" ? Infinity : first + 10;
+    transmit.replaceChildren();
+    heard.replaceChildren();
+    for (let t = 4; t <= 30; t += t >= linked ? 3 : 10) {
+      mark(transmit,t,false);
+      mark(heard,t,t < first);
+    }
+    status.textContent = first === Infinity ? "All pings missed (×) · No beeps or download" :
+      linked === Infinity ? "First beep at 4 s · Beeps every 10 s · No download" :
+      "First beep at " + first + " s · Download starts at " + linked + " s · Beeps every 3 s after connection" +
+      (first === 14 ? " · × marks a miss" : "");
+  }
+  show(choice.value);
+  choice.addEventListener("change", () => show(choice.value));
+})();
+</script>
+</body>
+</html>

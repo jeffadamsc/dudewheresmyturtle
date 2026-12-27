@@ -1,5 +1,7 @@
 # Finding a turtle without an appointment
 
+**Current Bluetooth trial.** See [BLE search and transfer](ble-in-wetlands.md#how-the-radio-would-work) for ten-second advertisements and the [search timing demo](../output/ble-search.html) for example beeps. The wake calls and five-minute backup beacons below apply to the earlier LoRa design.
+
 **You can return on any day while the tag still has power.** Program the six weeks of GPS observations separately. Keep both ways of finding the tag active after the GPS stop date and after an early low-charge cutoff. The proposed field test covers 120 days in the field plus 90 days for recovery. No visit dates need to be stored.
 
 ## Field procedure
@@ -18,7 +20,7 @@ Sometimes. A short one-way packet can get through when a sustained two-way trans
 
 A typical [wildlife telemetry receiver](https://spotwildlife.org/documents/spot/manual/) uses signal strength and often a directional antenna. [e-obs](https://e-obs.de/features/multi-path-data-download/) describes a pinger that can exceed its own download range. Our prototype would use 915 MHz LoRa packets with [signal strength and signal-to-noise measurements](https://github.com/jgromes/RadioLib/blob/master/examples/SX126x/SX126x_Receive_Interrupt/SX126x_Receive_Interrupt.ino). Try a more robust beacon setting than the bulk transfer. A digital receiver can go silent abruptly at the edge. [Measurements near water at 915 MHz](https://pmc.ncbi.nlm.nih.gov/articles/PMC8540641/) illustrate how ground height and wet vegetation affect propagation.
 
-The [two kits](README.md#order-these-two-kits) include omnidirectional antennas. Borrow a compatible 902–928 MHz directional antenna for a comparison. Check connectors and the [permitted radio configuration](../README.md#find-wake-and-download-with-one-reader) before use. Retain an approved transmit path. A VHF antenna or receiver from another system may be incompatible.
+The [two LoRa kits](README.md#lora-kit-options) include omnidirectional antennas. Borrow a compatible 902–928 MHz directional antenna for a comparison. Check connectors and the [permitted radio configuration](../README.md#find-wake-and-download-with-one-reader) before use. Retain an approved transmit path. A VHF antenna or receiver from another system may be incompatible.
 
 ## How to prototype the wake call
 

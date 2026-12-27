@@ -1,5 +1,7 @@
 # Keep the log available after GPS stops
 
+**Current Bluetooth trial.** Use the [combined standby target](off-the-shelf.md#before-buying-gps) and [Bluetooth discovery procedure](ble-in-wetlands.md#how-the-radio-would-work). The GPS cutoff and resumable download requirements below apply to both radios. The wake checks, five-minute beacons and corresponding battery projections are specific to the earlier LoRa plan.
+
 **Proposed acceptance target** — 120 days in the field followed by at least 90 more days in which a researcher can find the tag by radio and retrieve a complete log without touching it. This is a design goal to validate on sealed hardware. Plan for the animal and tag never to be recaptured. The study succeeds when the team has a verified copy of the observations off the tag.
 
 ## Six weeks of GPS and unscheduled return trips

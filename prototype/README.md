@@ -1,4 +1,14 @@
-# Turtle tracker prototype 1
+# Turtle tracker prototypes
+
+## Current trial with Bluetooth LE Long Range
+
+Start with the [off-the-shelf parts list](off-the-shelf.md) and [two-board DigiKey CSV](digikey-radio-trial.csv) for the **$21.28** radio trial. The tag is a XIAO nRF52840. The ESP32-S3 reader uses its 2.4 GHz antenna. Keep the SX1262 off for this trial.
+
+When the boards arrive, weigh the tag, verify coded discovery and test the [wooded wetland search and download procedure](ble-in-wetlands.md). Open the [search timing demo](../output/ble-search.html) locally to see when the handheld could beep before a download succeeds.
+
+## Earlier 915 MHz LoRa trial
+
+This alternative uses the same reader and a different tag. The kit prices, order files and radio timings below apply only to LoRa.
 
 **One tag, one reader, one US DigiKey order.** The first decision is whether a researcher can walk up to a wetland, hear a low-mounted tag, wake it and leave with a verified season of positions. Test that before spending money on custom electronics or waterproof tooling.
 
@@ -6,7 +16,7 @@
 
 **Plan for permanent tag loss.** The [wireless retrieval requirements and estimates](retrieval.md) target another 90 days of access after a 120-day study. Stop GPS at the configured end or the battery reserve threshold, whichever comes first. The two kits below can simulate both triggers. No extra purchase is needed to test the logic.
 
-## Order these two kits
+### LoRa kit options
 
 US catalog prices checked December 27, 2026. Both parts appeared in DigiKey's indexed stock listings. Availability and tariffs need a cart check.
 
